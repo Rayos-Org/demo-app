@@ -38,10 +38,17 @@ test.describe("Checkout Flow", () => {
 
     await expect(page.getByText("Payment Confirmed")).toBeVisible();
     await expect(page.getByText("Transaction Hash")).toBeVisible();
+    await expect(page.getByText("How this works")).toBeVisible();
     await expect(page.getByText(testHash)).toBeVisible();
 
     await expect(
       page.getByRole("link", { name: /view on stellar expert testnet/i })
     ).toBeVisible();
+  });
+
+  test("renders 404 page for unknown product", async ({ page }) => {
+    await page.goto("/checkout/nonexistent_product_id");
+    await expect(page.getByText("Page not found")).toBeVisible();
+    await expect(page.getByRole("link", { name: /browse demo shop/i })).toBeVisible();
   });
 });

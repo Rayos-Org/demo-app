@@ -100,6 +100,15 @@ export function ReceiptView({ txHash }: ReceiptViewProps) {
             This is verifiable on-chain proof that the payment settled without any third-party custody.
           </p>
         </div>
+
+        <div className="border-t border-white/8 pt-4">
+          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">How this works</p>
+          <ul className="text-xs text-gray-400 space-y-1.5">
+            <li>1. Your passkey signed the Soroban authorization entry locally in secure hardware.</li>
+            <li>2. The Guardian Wallet contract verified the P-256 signature and spend policy on-chain.</li>
+            <li>3. The Rayos relay sponsored the XLM network fee so checkout stayed gasless.</li>
+          </ul>
+        </div>
       </motion.div>
 
       <motion.div

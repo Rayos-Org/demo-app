@@ -4,13 +4,25 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Product } from "@/data/mock-catalog";
-import { walletClient, generateCheckoutXdr } from "@/lib/sdk-client";
+import {
+  walletClient,
+  lookupWalletByCredential,
+  demoPriceToStroops,
+} from "@/lib/sdk-client";
 
 interface CheckoutFlowProps {
   product: Product;
 }
 
 type Step = "idle" | "signing" | "submitting" | "error";
+
+function randomBase64UrlChallenge(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
 
 export function CheckoutFlow({ product }: CheckoutFlowProps) {
   const [step, setStep] = useState<Step>("idle");
@@ -22,24 +34,35 @@ export function CheckoutFlow({ product }: CheckoutFlowProps) {
     setError(null);
 
     try {
-      const xdr = await generateCheckoutXdr(product.id, product.priceUSD);
-      setStep("submitting");
-
-      const response = await walletClient.signAndSubmit(xdr, {
-        challenge: "demo_challenge_hash",
-        credentialId: "demo_credential_id",
-        userVerification: "preferred",
+      // 1. Prompt WebAuthn passkey assertion so user selects their Guardian Wallet passkey
+      const assertion = await walletClient.getAssertion({
+        challenge: randomBase64UrlChallenge(),
       });
 
-      if (response.status === "success" || response.status === "pending") {
-        router.push(`/receipt/${response.hash || "demo_tx_hash"}`);
+      // 2. Resolve wallet address from the relay indexer
+      const walletAddress = await lookupWalletByCredential(assertion.id);
+      const relayInfo = await walletClient.relayInfo();
+
+      // 3. Build, passkey-sign, and submit gasless transfer on Stellar Testnet
+      setStep("submitting");
+      const response = await walletClient.transfer({
+        walletAddress,
+        to: relayInfo.publicKey,
+        amount: demoPriceToStroops(product.priceUSD),
+        credentialId: assertion.id,
+      });
+
+      const status = response.status.toLowerCase();
+      if (status === "success" || status === "pending") {
+        router.push(`/receipt/${response.txHash}`);
       } else {
         setError("Transaction failed. Please try again.");
         setStep("error");
       }
     } catch (err: unknown) {
       console.error("Checkout error:", err);
-      const errorMessage = err instanceof Error ? err.message : "Transaction failed. Please try again.";
+      const errorMessage =
+        err instanceof Error ? err.message : "Transaction failed. Please try again.";
       setError(errorMessage);
       setStep("error");
     }
@@ -49,7 +72,7 @@ export function CheckoutFlow({ product }: CheckoutFlowProps) {
     <div className="bg-[#111] border border-white/10 rounded-2xl p-6 space-y-6">
       <div>
         <h2 className="text-xl font-bold text-white mb-1">Order Summary</h2>
-        <p className="text-gray-500 text-sm">Testnet USDC — no real funds</p>
+        <p className="text-gray-500 text-sm">Testnet USDC / XLM — no real funds</p>
       </div>
 
       {/* Product row */}
@@ -63,7 +86,7 @@ export function CheckoutFlow({ product }: CheckoutFlowProps) {
 
       {/* Total */}
       <div className="flex items-center justify-between">
-        <p className="text-gray-400 text-sm">Total (USDC)</p>
+        <p className="text-gray-400 text-sm">Total (Testnet)</p>
         <p className="text-2xl font-bold text-white">${product.priceUSD.toFixed(2)}</p>
       </div>
 

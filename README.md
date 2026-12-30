@@ -72,10 +72,10 @@ Rayos-Org/
         Produces the demo URL shared in grant applications.
 ```
 
-| Dependency | npm / URL | Status |
+| Dependency | npm / Source | Status |
 |---|---|---|
-| [`wallet-sdk`](https://github.com/Rayos-Org/wallet-sdk) | `@rayos/wallet-sdk` | ✅ Integrated |
-| [`relay-backend`](https://github.com/Rayos-Org/relay-backend) | `NEXT_PUBLIC_RELAY_URL` env var | 🟡 Mocked locally |
+| [`wallet-sdk`](https://github.com/Rayos-Org/wallet-sdk) | `@rayos/wallet-sdk@0.3.0` (vendored tarball) | ✅ Integrated |
+| [`relay-backend`](https://github.com/Rayos-Org/relay-backend) | `NEXT_PUBLIC_RELAY_URL` env var | ✅ Live Testnet Relay |
 
 ---
 
@@ -158,12 +158,11 @@ flowchart LR
     end
 
     subgraph Relay["relay-backend"]
-        XDR[XDR Generator]
+        WA_API[WebAuthn & Wallet Lookup]
         Sponsor[Fee Sponsorship]
-        XDR --> Sponsor
     end
 
-    subgraph Stellar["Stellar Testnet"]
+    subgraph Stellar["Stellar Testnet (v2.1)"]
         RPC[Soroban RPC]
         Chain[Blockchain]
         RPC --> Chain
@@ -173,8 +172,8 @@ flowchart LR
         TX[Transaction View]
     end
 
-    UI -->|fetch /checkout/xdr| XDR
-    SDK -->|submit signed XDR| Relay
+    UI -->|register / lookup wallet| WA_API
+    SDK -->|submit signed XDR| Sponsor
     Sponsor -->|submit to network| RPC
     Chain -->|tx hash| UI
     UI -->|explorer link| TX
@@ -238,7 +237,7 @@ The Playwright smoke test (`e2e/checkout.spec.ts`) verifies the entire checkout 
 6. ✅ "Payment Confirmed" and "Transaction Hash" are visible
 7. ✅ The Stellar Expert explorer link is present
 
-> **Note:** In CI, WebAuthn is mocked via `addInitScript` since GitHub runners have no biometric hardware. The mock forces an immediate rejection, which triggers the app's graceful fallback redirect.
+> **Note:** `e2e/checkout.spec.ts` runs both WebAuthn error-path checks, deterministic 1-click passkey wallet provisioning via Chrome DevTools Protocol (`WebAuthn.addVirtualAuthenticator`), and an opt-in `E2E_TESTNET=1` live testnet checkout to `/receipt`.
 
 ### CI Pipeline
 
@@ -274,8 +273,10 @@ Copy `.env.example` to `.env.local` and configure:
 
 ```env
 NEXT_PUBLIC_STELLAR_NETWORK_PASSPHRASE="Test SDF Network ; September 2015"
-NEXT_PUBLIC_STELLAR_RPC_URL="https://soroban-testnet.stellar.org"
-NEXT_PUBLIC_RELAY_URL="https://relay.testnet.rayos.org"
+NEXT_PUBLIC_SOROBAN_RPC_URL="https://soroban-testnet.stellar.org"
+NEXT_PUBLIC_RELAY_URL="https://rayos-relay-backend.onrender.com/api"
+NEXT_PUBLIC_FACTORY_CONTRACT_ID="CCO7K4BCHDU2U2VBTHA3WWICUAWWO76SNJMFSVFT2GDRWOZ2RRIMATH7"
+NEXT_PUBLIC_POLICY_CONTRACT_ID="CBF5XN5B6TZ4ZKWGOAZZMA3SZDE3BAY6Z35VZCMYG75XZ7DZ4XK36JYA"
 ```
 
 ---

@@ -227,15 +227,14 @@ npx playwright test      # E2E smoke test
 
 ### E2E Test Coverage
 
-The Playwright smoke test (`e2e/checkout.spec.ts`) verifies the entire checkout flow end-to-end:
+The Playwright suite (`e2e/checkout.spec.ts`) verifies both local CI checks and live Stellar Testnet checkout:
 
 1. ✅ Landing on `/shop` shows the testnet banner
 2. ✅ Clicking "Buy Now" navigates to `/checkout/[itemId]`
-3. ✅ Order summary is visible
-4. ✅ Clicking "Pay with Passkey" triggers the passkey flow
-5. ✅ The app redirects to `/receipt/[txHash]` after signing
-6. ✅ "Payment Confirmed" and "Transaction Hash" are visible
-7. ✅ The Stellar Expert explorer link is present
+3. ✅ Order summary, **Pay with Passkey**, and 1-click **Create & Fund Testnet Passkey Wallet** controls are visible
+4. ✅ Rejection/unsupported WebAuthn displays inline error + **Retry Pay with Passkey**
+5. ✅ Deterministic Chrome CDP virtual authenticator tests 1-click wallet creation
+6. ✅ Live testnet (`E2E_TESTNET=1`) verifies 1-click create, fund, passkey checkout, and `/receipt/[txHash]` end-to-end
 
 > **Note:** `e2e/checkout.spec.ts` runs both WebAuthn error-path checks, deterministic 1-click passkey wallet provisioning via Chrome DevTools Protocol (`WebAuthn.addVirtualAuthenticator`), and an opt-in `E2E_TESTNET=1` live testnet checkout to `/receipt`.
 

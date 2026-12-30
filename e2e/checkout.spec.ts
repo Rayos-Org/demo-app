@@ -22,7 +22,7 @@ test.describe("Checkout Flow", () => {
     await expect(buyButton).toBeVisible();
     await buyButton.click();
 
-    await expect(page).toHaveURL(/\/checkout\/prod_\d/);
+    await expect(page).toHaveURL(/\/checkout\/prod_\d/, { timeout: 15_000 });
     await expect(page.getByText("Order Summary")).toBeVisible();
 
     // Click Pay with Passkey

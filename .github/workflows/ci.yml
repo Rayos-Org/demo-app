@@ -1,13 +1,19 @@
-name: CI
+name: "CI · Demo Checkout App (Typecheck, Lint, Build & E2E)"
 
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: demo-app-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
+    name: Integration (Typecheck, Lint, Build & Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
